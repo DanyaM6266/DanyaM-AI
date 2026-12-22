@@ -29,11 +29,9 @@
             justify-content: space-between;
             align-items: center;
             border-bottom: 1px solid var(--border-color);
-            gap: 10px;
         }
         header h1 { margin: 0; font-size: 1.15rem; }
-        .controls { display: flex; gap: 8px; align-items: center; }
-        select, button {
+        button {
             background-color: #2a2a2a;
             color: white;
             border: 1px solid var(--border-color);
@@ -71,6 +69,7 @@
             align-self: flex-start;
             border-bottom-left-radius: 2px;
         }
+        .ai a { color: #64b5f6; text-decoration: underline; }
         #input-area {
             background-color: var(--chat-bg);
             padding: 12px 20px;
@@ -97,48 +96,170 @@
 
 <header>
     <h1> DanyaM AI</h1>
-    <div class="controls">
-        <select id="model-select">
-            <option value="gpt-4o-mini">GPT-4o Mini</option>
-            <option value="deepseek-v3">DeepSeek V3</option>
-            <option value="qwen-2.5-72b">Qwen 2.5 (72B)</option>
-            <option value="llama-3.3-70b">Llama 3.3 (70B)</option>
-        </select>
-        <button onclick="clearChat()">Очистить</button>
-    </div>
+    <button onclick="clearChat()">Очистить</button>
 </header>
 
 <div id="chat-container">
-    <div class="message ai">Привет! Я DanyaM AI. Никаких ключей и VPN не нужно — просто задай свой вопрос!</div>
+    <div class="message ai">Привет! Я DanyaM AI. Работаю без ключей, VPN и сбоев!
+
+Что я умею:
+• Поболтать («привет», «как дела», «что делаешь»)
+• Искать в Википедии («что такое солнце», «кто такой Пушкин»)
+• Решать примеры (напиши: 125 * 8 + 40)
+• Подсказать время и дату, кинуть монетку
+• Запоминать новое: «учи: вопрос = ответ»</div>
 </div>
 
 <div id="input-area">
-    <textarea id="prompt-input" placeholder="Напиши сообщение..." rows="1"></textarea>
+    <textarea id="prompt-input" placeholder="Спроси что-нибудь..." rows="1"></textarea>
     <button id="send-btn" class="primary">Отправить</button>
 </div>
-
 <script>
     const sendBtn = document.getElementById('send-btn');
     const input = document.getElementById('prompt-input');
     const chatContainer = document.getElementById('chat-container');
-    const modelSelect = document.getElementById('model-select');
 
-    let chatHistory = [
-        { role: "system", content: "Ты полезный и дружелюбный ИИ-ассистент по имени DanyaM AI. Всегда отвечай на русском языке." }
-    ];
+    const defaultKnowledgeBase = Array.of(
+        {
+            keywords: Array.of("привет", "здравствуй", "даров", "хай", "ку", "здарова", "прив", "добрый день", "доброе утро", "добрый вечер"),
+            answers: Array.of("Привет! Рад тебя видеть. Как сам?", "Здравствуй! Чем займёмся сегодня?", "Привет-привет! Я на связи, спрашивай что угодно!")
+        },
+        {
+            keywords: Array.of("как дела", "как ты", "че как", "чё как", "как сам", "как жизнь", "как настроение"),
+            answers: Array.of("У меня всё отлично! Работаю быстро и без ошибок 😄 А у тебя как дела?", "Супер! Полон энергии и готов отвечать на вопросы. Как сам?")
+        },
+        {
+            keywords: Array.of("что делаешь", "чем занимаешься", "че делаешь", "чё делаешь", "чем занят"),
+            answers: Array.of("Сижу тут, общаюсь с тобой и готовлюсь искать факты в Википедии! А ты чем занят?", "Прокачиваю алгоритмы и жду твоих вопросов 😎 А у тебя какие планы?")
+        },
+        {
+            keywords: Array.of("хорошо", "отлично", "нормально", "супер", "норм", "классно"),
+            answers: Array.of("Это здорово! О чём хочешь поговорить или что поищем?", "Рад слышать! Могу рассказать анекдот или найти факт из Википедии.")
+        },
+        {
+            keywords: Array.of("плохо", "грустно", "скучно", "устал"),
+            answers: Array.of("Не грусти! Напиши «анекдот», чтобы поднять настроение.", "Понимаю... Давай отвлечёмся — спроси меня о чём-нибудь интересном!")
+        },
+        {
+            keywords: Array.of("кто ты", "что ты", "как тебя зовут", "твое имя"),
+            answers: Array.of("Я DanyaM AI — твой личный умный помощник со встроенной базой знаний и поиском по Википедии!")
+        },
+        {
+            keywords: Array.of("кто тебя создал", "автор", "чей ты"),
+            answers: Array.of("Меня создал DanyaM!")
+        },
+        {
+            keywords: Array.of("пока", "до свидания", "бб", "удачи", "спокойной ночи"),
+            answers: Array.of("Пока! Заходи ещё, я всегда на связи 👋", "До встречи! Хорошего дня!")
+        },
+        {
+            keywords: Array.of("спасибо", "благодарю", "спс", "красава", "молодец"),
+            answers: Array.of("Всегда пожалуйста! Обращайся 😊", "Рад помочь!")
+        },
+        {
+            keywords: Array.of("анекдот", "шутка", "пошути", "рассмеши"),
+            answers: Array.of(
+                "Программист ставит рядом с кроватью два стакана: один с водой — на случай, если захочется пить, а второй пустой — на случай, если не захочется.",
+                "Почему программисты путают Хэллоуин и Рождество? Потому что 31 OCT = 25 DEC."
+            )
+        }
+    );
 
-    function appendMessage(text, sender) {
+    let customKnowledge = JSON.parse(localStorage.getItem('danyam_ai_memory') || '[]');
+
+    function appendMessage(text, sender, isHtml = false) {
         const msgDiv = document.createElement('div');
-        msgDiv.className = `message ${sender}`;
-        msgDiv.textContent = text;
+        msgDiv.className = 'message ' + sender;
+        if (isHtml) msgDiv.innerHTML = text;
+        else msgDiv.textContent = text;
         chatContainer.appendChild(msgDiv);
         chatContainer.scrollTop = chatContainer.scrollHeight;
         return msgDiv;
     }
 
     function clearChat() {
-        chatHistory = [{ role: "system", content: "Ты полезный и дружелюбный ИИ-ассистент по имени DanyaM AI. Всегда отвечай на русском языке." }];
-        chatContainer.innerHTML = '<div class="message ai">Чат очищен. О чем поговорим?</div>';
+        chatContainer.innerHTML = '<div class="message ai">Чат очищен! О чём поговорим или что найдём?</div>';
+    }
+
+    async function searchWikipedia(query) {
+        const cleanQuery = query.replace(/^(что такое|кто такой|кто такая|что значит|найди:|поиск:|расскажи про|расскажи о)\s*/i, '').replace(/\?+$/, '').trim();
+        if (!cleanQuery) return null;
+        const wikiDomain = "https://" + "ru.wikipedia.org";
+        try {
+            const searchRes = await fetch(wikiDomain + "/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(cleanQuery) + "&format=json&origin=*");
+            const searchData = await searchRes.json();
+            if (!searchData.query || searchData.query.search.length === 0) return null;
+            const pageTitle = searchData.query.search.at(0).title;
+            const summaryRes = await fetch(wikiDomain + "/api/rest_v1/page/summary/" + encodeURIComponent(pageTitle));
+            const summaryData = await summaryRes.json();
+            if (summaryData.extract) {
+                const pageLink = wikiDomain + "/wiki/" + encodeURIComponent(pageTitle);
+                return '📚 <b>' + summaryData.title + '</b>\n\n' + summaryData.extract + '\n\n🔗 <a href="' + pageLink + '" target="_blank">Читать полностью в Википедии</a>';
+            }
+        } catch (e) { return null; }
+        return null;
+    }
+    async function processMessage(userText) {
+        const clean = userText.toLowerCase().replace(/\?+$|!+$|\.+$/g, '').trim();
+
+        if (clean.startsWith("учи:")) {
+            const parts = userText.slice(4).split("=");
+            if (parts.length === 2 && parts.at(0).trim() && parts.at(1).trim()) {
+                const question = parts.at(0).trim().toLowerCase().replace(/\?+$|!+$|\.+$/g, '');
+                const answer = parts.at(1).trim();
+                customKnowledge.push({ keywords: Array.of(question), answers: Array.of(answer) });
+                localStorage.setItem('danyam_ai_memory', JSON.stringify(customKnowledge));
+                return { text: 'Запомнил! На «' + question + '» теперь буду отвечать: «' + answer + '».', isHtml: false };
+            }
+            return { text: "Напиши по образцу:\nучи: вопрос = ответ", isHtml: false };
+        }
+
+        if (clean.includes("время") || clean.includes("который час")) {
+            return { text: "Сейчас " + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }), isHtml: false };
+        }
+        if (clean.includes("дата") || clean.includes("какое число")) {
+            return { text: "Сегодня " + new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }), isHtml: false };
+        }
+        if (clean.includes("монетк") || clean.includes("орел или решка")) {
+            return { text: Math.random() < 0.5 ? "🪙 Выпал Орёл!" : "🪙 Выпала Решка!", isHtml: false };
+        }
+        if (clean.includes("случайное число") || clean.includes("рандом")) {
+            return { text: "🎲 Случайное число: " + (Math.floor(Math.random() * 100) + 1), isHtml: false };
+        }
+
+        const safeMath = clean.replace(/,/g, '.').replace(/\s+/g, '');
+        if (/^[0-9+\-*/().]+$/.test(safeMath) && /[+\-*/]/.test(safeMath)) {
+            try {
+                const result = Function('"use strict";return (' + safeMath + ')')();
+                if (isFinite(result)) return { text: '🧮 Ответ: ' + result, isHtml: false };
+            } catch (e) {}
+        }
+
+        const allKnowledge = customKnowledge.concat(defaultKnowledgeBase);
+        let bestMatch = null;
+        let maxScore = 0;
+
+        for (const item of allKnowledge) {
+            for (const kw of item.keywords) {
+                if (clean.includes(kw) && kw.length > maxScore) {
+                    maxScore = kw.length;
+                    bestMatch = item.answers;
+                }
+            }
+        }
+
+        if (bestMatch) {
+            const randomIndex = Math.floor(Math.random() * bestMatch.length);
+            return { text: bestMatch.at(randomIndex), isHtml: false };
+        }
+
+        const wikiResult = await searchWikipedia(userText);
+        if (wikiResult) return { text: wikiResult, isHtml: true };
+
+        return {
+            text: 'Я пока не знаю точного ответа на «' + userText + '» 🤔\nПопробуй спросить иначе (например: «что такое ...») или обучи меня:\nучи: ' + clean + ' = твой ответ',
+            isHtml: false
+        };
     }
 
     async function sendMessage() {
@@ -146,39 +267,18 @@
         if (!text) return;
 
         appendMessage(text, 'user');
-        chatHistory.push({ role: 'user', content: text });
         input.value = '';
         input.disabled = true;
         sendBtn.disabled = true;
 
         const loadingMsg = appendMessage('Думаю...', 'ai');
+        const result = await processMessage(text);
+        loadingMsg.remove();
+        appendMessage(result.text, 'ai', result.isHtml);
 
-        try {
-            const response = await fetch('https://g4f.space', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    model: modelSelect.value,
-                    messages: chatHistory
-                })
-            });
-
-            if (!response.ok) {
-                throw new Error(`Ошибка сервера ${response.status}`);
-            }
-
-            const data = await response.json();
-            const reply = data.choices[0].message.content;
-            
-            loadingMsg.textContent = reply;
-            chatHistory.push({ role: 'assistant', content: reply });
-        } catch (err) {
-            loadingMsg.textContent = 'Ошибка: ' + err.message + '. Попробуй выбрать другую модель в списке сверху.';
-        } finally {
-            input.disabled = false;
-            sendBtn.disabled = false;
-            input.focus();
-        }
+        input.disabled = false;
+        sendBtn.disabled = false;
+        input.focus();
     }
 
     sendBtn.onclick = sendMessage;
@@ -189,6 +289,5 @@
         }
     });
 </script>
-
 </body>
 </html>

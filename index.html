@@ -82,8 +82,21 @@
         .ai img {
             max-width: 100%;
             border-radius: 8px;
-            margin-top: 8px;
             display: block;
+        }
+        .download-btn {
+            display: inline-block;
+            margin-top: 10px;
+            background-color: #2ea043;
+            color: white;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .download-btn:hover {
+            background-color: #238636;
         }
         #input-area {
             background-color: var(--chat-bg);
@@ -123,7 +136,7 @@
 </header>
 
 <div id="chat-container">
-    <div class="message ai">Привет! Всё настроено. Выбери снизу режим «💬 Текст» для общения или «🎨 Картинка», чтобы я что-нибудь нарисовал!</div>
+    <div class="message ai">Привет! Выбери снизу режим «💬 Текст» для общения или «🎨 Картинка», чтобы я что-нибудь нарисовал и дал скачать!</div>
 </div>
 
 <div id="input-area">
@@ -168,7 +181,7 @@
         if (!text) return;
 
         if (API_KEY === "ВСТАВЬ_СЮДА_СВОЙ_КЛЮЧ" || !API_KEY) {
-            alert("Сначала вставь свой полный ключ pk_... в код на 127-й строке!");
+            alert("Сначала вставь свой полный ключ pk_... в код!");
             return;
         }
 
@@ -179,7 +192,7 @@
         sendBtn.disabled = true;
 
         if (mode === 'image') {
-            const loadingMsg = appendMessage('Рисую картинку (обычно занимает 5-10 секунд)...', 'ai');
+            const loadingMsg = appendMessage('Рисую картинку (обычно занимает 5–10 секунд)...', 'ai');
             try {
                 const encodedPrompt = encodeURIComponent(text);
                 const seed = Math.floor(Math.random() * 100000);
@@ -192,10 +205,22 @@
                 const objectUrl = URL.createObjectURL(blob);
 
                 loadingMsg.textContent = '';
+
+                // Вставляем картинку
                 const img = document.createElement('img');
                 img.src = objectUrl;
                 img.alt = text;
                 loadingMsg.appendChild(img);
+
+                // Добавляем кнопку скачивания
+                const downloadBtn = document.createElement('a');
+                downloadBtn.href = objectUrl;
+                downloadBtn.download = `ai-image-${Date.now()}.jpg`;
+                downloadBtn.className = 'download-btn';
+                downloadBtn.textContent = '⬇️ Скачать картинку';
+                loadingMsg.appendChild(downloadBtn);
+
+                chatContainer.scrollTop = chatContainer.scrollHeight;
             } catch (err) {
                 loadingMsg.textContent = 'Не удалось создать картинку: ' + err.message;
             } finally {
